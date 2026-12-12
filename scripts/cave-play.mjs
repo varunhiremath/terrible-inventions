@@ -30,7 +30,8 @@ page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
 page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`) })
 
 const CAVE = process.env.CAVE ?? '10'
-await page.goto(`http://127.0.0.1:4173/?cave=${CAVE}`, { waitUntil: 'networkidle' })
+const SITE = process.argv[2] ?? 'http://127.0.0.1:4173/'
+await page.goto(`${SITE}${SITE.includes('?') ? '&' : '?'}cave=${CAVE}`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(700)
 await page.getByRole('button', { name: /the caves/i }).first().click()
 await page.waitForTimeout(500)
