@@ -101,6 +101,31 @@ describe('the ten levels', () => {
           gaveUp: false,
         })
       }, 60000)
+
+      it('can be finished by somebody who commits to a jump', () => {
+        /*
+         * The check above was passing on level ten while a nine-year-old was
+         * stuck on it, and both were right. There was a route across the gap
+         * at column 34 and it went: jump with nothing held, then press right
+         * two frames later. Holding right and jumping — the only thing anyone
+         * does — died from every spot on the ledge at every moment, because
+         * the spike over the gap sat exactly where a jump puts your head and
+         * Dave's jump has one height.
+         *
+         * So the same search again, with the player's thumb behaving like a
+         * thumb: whichever way he is leaning when he leaves the ground, he
+         * goes on leaning until he lands. Falling off a ledge is still free,
+         * because stepping off an edge is not a decision anybody commits to.
+         *
+         * A route this cannot find is a route nobody will play.
+         */
+        const result = solve(level, 600_000, { runAndJump: true })
+        expect({ level: level.name, ...result, explored: undefined }).toMatchObject({
+          solvable: true,
+          trophy: true,
+          gaveUp: false,
+        })
+      }, 120_000)
     })
   })
 })

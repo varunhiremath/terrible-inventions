@@ -225,6 +225,27 @@ export const LEVELS: readonly Level[] = [
     ],
   },
   {
+    /*
+     * The last room, and the one that taught this file a lesson.
+     *
+     * The ceiling spike over the ledges at 28-32 and 35-39 used to hang at
+     * column 34, which is squarely over the gap between them — and the
+     * jetpack on the far ledge is the only way across the water that follows,
+     * so that gap has to be jumped. Dave's jump is one height and one height
+     * only: there is no tapping it short, so every jump puts his head in row
+     * one. Holding right and jumping died every time, from every spot on the
+     * ledge, at every moment. A nine-year-old reported it as impossible and
+     * was right; `solve` reported it as fine and was also right, because
+     * there was a route and it was *jump with nothing held, then press right
+     * two frames later*.
+     *
+     * At column 36 the spike guards the landing instead of the crossing: sail
+     * over from the far edge at full tilt and it has you, jump from the
+     * middle of the near ledge and you drop under it. Two tiles of the five
+     * work, which is a decision rather than a coin toss. `levels.test.ts` now
+     * plays every level as somebody who commits to a jump, so this cannot
+     * come back.
+     */
     name: "Clyde's Own Room",
     theme: { frame: 'purple', platform: 'red' },
     start: { x: 2, y: 8 },
@@ -239,7 +260,7 @@ export const LEVELS: readonly Level[] = [
     path: { points: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: -2 }, { x: 0, y: -2 }], speed: 4.0 },
     rows: [
       "                                                                                                    ",
-      "   !      !     !       !    !    !                            !     !      !         !      !      ",
+      "   !      !     !       !    !      !                          !     !      !         !      !      ",
       "                                                                     T                              ",
       "                                            66                     ######                           ",
       "                             33    J          6#####                                    #####       ",

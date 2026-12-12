@@ -124,6 +124,31 @@ These are not preferences. Breaking one defeats the point of the project.
 - **Nothing in here is gruesome.** No blood, no bones. A crowd shambling at you is
   exactly as tense drawn kindly, and who plays this decides that.
 
+## The caves
+
+- **A level that can be finished is not the same as a level that can be
+  played.** `solve` searches with every input combination available every
+  tenth of a second, and it will happily find a route through a gap that goes
+  *jump with nothing held, then press right two frames later*. It found
+  exactly that on level ten, reported the level fine, and a nine-year-old got
+  stuck on the gap and said it was impossible. He was right and so was the
+  search. `levels.test.ts` runs `solve` twice now, the second time with
+  `{ runAndJump: true }`: a jump holds whichever way the d-pad was leaning
+  until he lands, because that is what a thumb does. Falling off a ledge
+  stays free — stepping off an edge is not a decision anybody commits to.
+- **Dave's jump has one height.** There is no tapping it short, so *every*
+  jump from a given ledge puts his head in the same row. A ceiling spike over
+  a gap that has to be jumped is therefore not a hazard, it is a wall — and
+  it does not look like one, on the page or on the screen. Put the spike over
+  the landing instead, where it punishes sailing too far, and the gap stays a
+  decision.
+- **The solver ignores creatures.** It only reads tiles, so a route it finds
+  may still be walking through a spider. That is deliberate — creatures move
+  and a route has to be robust to them rather than timed against them — but
+  it means a level's difficulty is partly unmeasured. Do not stack a spike on
+  top of a patrol: level ten already has one sweeping the columns above the
+  far ledge.
+
 ## The shop
 
 - **Maths buys power, never permission.** A harder problem buys a better prize; a wrong

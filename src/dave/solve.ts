@@ -36,6 +36,12 @@ const DECISION = 1 / 10
 /** Physics ticks inside one decision. */
 const TICK = 1 / 60
 
+/**
+ * Which way the d-pad is being pushed. 2 means "nothing is being held to".
+ */
+const FREE = 2
+const leanOf = (move: Input): number => (move.right ? 1 : 0) - (move.left ? 1 : 0)
+
 /** Every combination worth trying at a decision point. */
 const MOVES: Input[] = [
   { ...NO_INPUT },
@@ -66,7 +72,7 @@ const MOVES: Input[] = [
  * you edited somewhere else is not a check. So it gets a third of a tile and
  * real speeds, and costs a few seconds a level for it.
  */
-function keyOf(dave: Dave, trophy: boolean, fine = false): string {
+function keyOf(dave: Dave, trophy: boolean, fine = false, held = FREE): string {
   return [
     Math.round(dave.x * (fine ? 3 : 2)),
     Math.round(dave.y * (fine ? 3 : 2)),
@@ -75,6 +81,7 @@ function keyOf(dave: Dave, trophy: boolean, fine = false): string {
     dave.onGround ? 1 : 0,
     dave.hasJetpack ? Math.round(dave.fuel / 2) : -1,
     trophy ? 1 : 0,
+    held,
   ].join(',')
 }
 
@@ -94,26 +101,64 @@ export interface Solution {
 }
 
 /**
+ * How the imaginary player is allowed to play.
+ *
+ * `runAndJump` is the one that matters, and it exists because of a gap on
+ * level ten that this search called fine and a nine-year-old called
+ * impossible. He was right and the search was too, which is the interesting
+ * part: there was a route, and it went *jump with nothing held, then press
+ * right thirty-three milliseconds later*. Two frames. Holding right and
+ * jumping — the only thing anybody actually does — died every single time,
+ * from every spot on the ledge, at every moment, because the spike hanging
+ * over the gap sat exactly where a jump puts your head.
+ *
+ * So with this on, a jump is a commitment: whichever way the d-pad is being
+ * pushed when he leaves the ground, it goes on being pushed that way until he
+ * lands. Walking off a ledge commits to nothing — stepping off an edge is not
+ * a decision anybody makes with their thumb — so an ordinary fall is still
+ * free. That is running and jumping, and a level nobody can run and jump
+ * through is a level that does not work, however many routes a search can
+ * find in it.
+ */
+export interface HowItPlays {
+  runAndJump?: boolean
+}
+
+/**
  * @param budget how many states to look at before giving up
  */
-export function solve(level: Level, budget = 400000): Solution {
+export function solve(level: Level, budget = 400000, how: HowItPlays = {}): Solution {
   const start = newDave(level.start)
-  const seen = new Set<string>([keyOf(start, false)])
-  let frontier: { dave: Dave; trophy: boolean }[] = [{ dave: start, trophy: false }]
+  const seen = new Set<string>([keyOf(start, false, false, FREE)])
+  let frontier: { dave: Dave; trophy: boolean; held: number }[] =
+    [{ dave: start, trophy: false, held: FREE }]
   let explored = 0
   let reachedTrophy = false
 
   while (frontier.length > 0 && explored < budget) {
-    const next: { dave: Dave; trophy: boolean }[] = []
+    const next: { dave: Dave; trophy: boolean; held: number }[] = []
 
     for (const node of frontier) {
-      for (const move of MOVES) {
+      // Mid-jump, the only moves on offer are the ones still leaning the way
+      // he took off. On the ground, or falling, everything is.
+      const moves = node.held === FREE
+        ? MOVES
+        : MOVES.filter((move) => leanOf(move) === node.held)
+
+      for (const move of moves) {
+        const tookOff = node.dave.onGround && move.jump
         let dave = node.dave
         for (let t = 0; t < DECISION - 1e-9; t += TICK) {
           dave = step(level, dave, move, TICK)
           if (!dave.alive) break
         }
         if (!dave.alive) continue
+
+        let held = FREE
+        if (how.runAndJump && !dave.onGround && !dave.flying) {
+          if (tookOff) held = leanOf(move)
+          else if (node.held !== FREE) held = node.held
+        }
 
         let trophy = node.trophy
         const under = tilesUnder(level, dave)
@@ -130,11 +175,11 @@ export function solve(level: Level, budget = 400000): Solution {
           return { solvable: true, trophy: true, explored, gaveUp: false }
         }
 
-        const id = keyOf(dave, trophy)
+        const id = keyOf(dave, trophy, false, held)
         if (seen.has(id)) continue
         seen.add(id)
         explored++
-        next.push({ dave, trophy })
+        next.push({ dave, trophy, held })
       }
     }
     frontier = next
